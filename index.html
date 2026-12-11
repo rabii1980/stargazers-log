@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stargazers Log - rabii1980</title>
+<style>
+*{box-sizing:border-box;font-family:'Segoe UI',Tahoma,sans-serif;margin:0;padding:0}
+body{background:#0d1117;color:#e6edf3}
+header{background:linear-gradient(135deg,#0d1117,#161b22);padding:24px;border-bottom:1px solid #30363d;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header h1{font-size:24px}header h1 span{color:#facc15}header p{font-size:13px;color:#8b949e;margin-top:4px}
+main{max-width:1100px;margin:auto;padding:20px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.card{background:#161b22;border:1px solid #30363d;padding:16px;border-radius:14px}
+.card b{font-size:26px;display:block}.card span{color:#8b949e;font-size:13px}
+input,select{padding:11px;border:1px solid #30363d;background:#0d1117;color:#e6edf3;border-radius:10px;width:100%;margin:6px 0;font-size:15px}
+.btn{background:#238636;color:#fff;border:0;padding:11px 18px;border-radius:10px;cursor:pointer;font-size:15px}
+.btn.grey{background:#30363d}.btn.yellow{background:#facc15;color:#000}
+.flex{display:flex;gap:10px;flex-wrap:wrap}.flex>*{flex:1;min-width:160px}
+.repo{background:#161b22;border:1px solid #30363d;padding:16px;border-radius:14px;margin-bottom:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.repo h3{font-size:17px}.repo h3 a{color:#58a6ff;text-decoration:none}.repo h3 a:hover{text-decoration:underline}
+.repo p{font-size:13px;color:#8b949e;line-height:1.7;margin:6px 0}
+.meta{font-size:12px;color:#8b949e;display:flex;gap:12px;flex-wrap:wrap}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.badge{background:#21262d;border:1px solid #30363d;padding:3px 10px;border-radius:999px;font-size:12px}
+.alert{padding:12px;border-radius:12px;margin:10px 0;background:#21262d;border:1px solid #30363d}
+.loading{text-align:center;padding:40px;font-size:16px}
+@media(max-width:700px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div><h1>⭐ Stargazers Log - <span>@rabii1980</span></h1><p>لائحة المستودعات اللي درت ليهم ⭐ في GitHub - كتجيبها مباشرة من GitHub API</p></div><div><button class="btn" onclick="loadStars()">🔄 تحديث</button> <a href="https://github.com/rabii1980?tab=stars" target="_blank" rel="noopener"><button class="btn grey">فتح في GitHub ↗</button></a></div></header>
+<main>
+<div class="cards"><div class="card"><b id="cTotal">-</b><span>مجموع المشاريع المميزة بنجمة</span></div><div class="card"><b id="cStars">-</b><span>مجموع النجوم في هاد المشاريع</span></div><div class="card"><b id="cLang">-</b><span>عدد اللغات</span></div><div class="card"><b id="cForks">-</b><span>مجموع Forks</span></div></div>
+<div class="flex"><input id="q" placeholder="🔍 البحث: الاسم، الوصف، المالك..." oninput="render()"><select id="fLang" onchange="render()"><option value="">كل اللغات</option></select><select id="fSort" onchange="render()"><option value="stars">ترتيب: الأكثر نجوما ⭐</option><option value="updated">ترتيب: آخر تحديث</option><option value="name">ترتيب: الاسم A-Z</option><option value="forks">ترتيب: الأكثر Forks</option></select></div>
+<div style="margin:12px 0;display:flex;gap:8px;flex-wrap:wrap"><input id="username" value="rabii1980" style="max-width:220px" placeholder="اسم المستخدم GitHub"><button class="btn yellow" onclick="loadStars(document.getElementById('username').value.trim()||'rabii1980')">🔍 جيب مشاريع مستخدم آخر</button><button class="btn grey" onclick="exportJSON()">💾 تصدير JSON</button></div>
+<div id="msg"></div>
+<div id="list"></div>
+<p style="font-size:12px;color:#8b949e;text-align:center;margin-top:20px">كيستعمل GitHub API العمومي - بلا مفاتيح - الحد: 60 طلب / ساعة من نفس IP. إلا وصلتي للحد، تسنى ساعة ولا دخل Token.</p>
+</main>
+<script>
+let DATA=[];
+let USER='rabii1980';
+function esc(s){return String(s||'').replace(/[<>&"]/g,'');}
+function langColor(l){const m={JavaScript:'#f1e05a',Python:'#3572A5',HTML:'#e34c26',CSS:'#563d7c','TypeScript':'#3178c6',Java:'#b07219',Go:'#00ADD8',Rust:'#dea584',PHP:'#4F5D95','C++':'#f34b7d',C:'#555555',Shell:'#89e051',Dart:'#00B4AB',Kotlin:'#A97BFF',Swift:'#F05138',Ruby:'#701516'};return m[l]||'#8b949e';}
+function showMsg(t){document.getElementById('msg').innerHTML='<div class="alert">'+t+'</div>';}
+async function loadStars(user){
+USER=user||USER;
+document.getElementById('list').innerHTML='<div class="loading">⏳ كنجيب المشاريع ديال @'+esc(USER)+' من GitHub...</div>';
+showMsg('كنجيب البيانات من api.github.com/users/'+esc(USER)+'/starred');
+try{
+let all=[];let page=1;
+while(page<=3){
+const res=await fetch('https://api.github.com/users/'+encodeURIComponent(USER)+'/starred?per_page=100&page='+page);
+if(res.status===404){showMsg('❌ المستخدم @'+esc(USER)+' غير موجود'); document.getElementById('list').innerHTML=''; return;}
+if(res.status===403){showMsg('⚠️ وصلتي للحد ديال GitHub API (60 طلب / ساعة). تسنى شوية وعاود.'); break;}
+if(!res.ok) throw new Error('HTTP '+res.status);
+const arr=await res.json();
+if(!arr.length) break;
+all=all.concat(arr);
+if(arr.length<100) break;
+page++;
+}
+DATA=all;
+if(!DATA.length){showMsg('هاد المستخدم ما عندو حتى مشروع مميز بنجمة ⭐');}
+else{showMsg('✅ تم جلب '+DATA.length+' مشروع من GitHub');}
+render();
+}catch(e){showMsg('❌ خطأ: '+esc(e.message)+' - تأكد من الإنترنت');}
+}
+function render(){
+const q=(document.getElementById('q').value||'').toLowerCase();
+const fLang=document.getElementById('fLang').value;
+const fSort=document.getElementById('fSort').value;
+document.getElementById('cTotal').textContent=DATA.length;
+document.getElementById('cStars').textContent=DATA.reduce((a,b)=>a+(b.stargazers_count||0),0).toLocaleString();
+document.getElementById('cForks').textContent=DATA.reduce((a,b)=>a+(b.forks_count||0),0).toLocaleString();
+const langs=new Set(DATA.map(x=>x.language).filter(Boolean));
+document.getElementById('cLang').textContent=langs.size;
+const sel=document.getElementById('fLang'); const cur=sel.value;
+sel.innerHTML='<option value="">كل اللغات</option>'+[...langs].sort().map(l=>'<option>'+esc(l)+'</option>').join('');
+sel.value=cur;
+let list=DATA.filter(x=>{
+if(fLang && x.language!==fLang) return false;
+if(q && !((x.full_name+' '+ (x.description||'')+' '+(x.language||'')).toLowerCase().includes(q))) return false;
+return true;
+});
+if(fSort==='stars') list.sort((a,b)=>b.stargazers_count-a.stargazers_count);
+if(fSort==='updated') list.sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at));
+if(fSort==='name') list.sort((a,b)=>a.full_name.localeCompare(b.full_name));
+if(fSort==='forks') list.sort((a,b)=>b.forks_count-a.forks_count);
+const div=document.getElementById('list');
+if(!list.length){div.innerHTML='<div class="alert">ما لقيت والو بهاد الفلتر.</div>'; return;}
+div.innerHTML=list.map(x=>`
+<div class="repo">
+<div style="flex:1;min-width:260px">
+<h3>⭐ <a href="${esc(x.html_url)}" target="_blank" rel="noopener">${esc(x.full_name)}</a></h3>
+<p>${esc(x.description||'لا يوجد وصف')}</p>
+<div class="meta"><span><span class="dot" style="background:${langColor(x.language)}"></span> ${esc(x.language||'غير محدد')}</span><span>⭐ ${x.stargazers_count.toLocaleString()}</span><span>🍴 ${x.forks_count.toLocaleString()}</span><span>📅 تحديث: ${new Date(x.updated_at).toLocaleDateString('ar-MA')}</span></div>
+<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${(x.topics||[]).slice(0,5).map(t=>'<span class="badge">#'+esc(t)+'</span>').join('')}</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px"><a href="${esc(x.html_url)}" target="_blank" rel="noopener"><button class="btn">فتح في GitHub ↗</button></a><button class="btn grey" onclick="navigator.clipboard.writeText('${esc(x.html_url)}').then(()=>alert('تم النسخ ✅'))">📋 نسخ الرابط</button></div>
+</div>`).join('');
+}
+function exportJSON(){
+if(!DATA.length) return alert('ما كاين والو للتصدير');
+const blob=new Blob([JSON.stringify(DATA,null,2)],{type:'application/json'});
+const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='stargazers-'+USER+'-'+new Date().toISOString().slice(0,10)+'.json'; a.click(); URL.revokeObjectURL(a.href);
+}
+loadStars('rabii1980');
+</script>
+</body>
+</html>
